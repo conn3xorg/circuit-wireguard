@@ -29,9 +29,10 @@ data "conn3x_host" "facts" {
 
 locals {
   # A host object's os stands in for the facts of a host created in the
-  # same plan, which can't be read until it exists.
-  os      = { for name, h in var.hosts : name => try(h.os, data.conn3x_host.facts[name].os_id) }
-  iproute = { for name, o in local.os : name => contains(["debian", "ubuntu"], o) ? "iproute2" : "iproute" }
+  # same plan, which can't be read until it exists. Otherwise os_family,
+  # not os_id, picks the branch, so a Debian derivative such as Linux
+  # Mint takes Debian's.
+  iproute = { for name, h in var.hosts : name => try(contains(["debian", "ubuntu"], h.os), data.conn3x_host.facts[name].os_family == "debian") ? "iproute2" : "iproute" }
 
   # Hosts without a tunnel_ip take the next address in network by name, so
   # the same hosts always get the same addresses.
